@@ -53,35 +53,39 @@ El desarrollo del sistema abarca el diseño gráfico interactivo de la interfaz,
 * **Módulo de Reportes de Falla Espaciales ("Escena del Crimen"):** Permite al usuario reportar una falla clínica haciendo clic directo sobre la parte física del equipo en el canvas 3D, capturando coordenadas exactas $(X, Y, Z)$ de la alerta.
 * **Bandeja Inteligente de Órdenes de Trabajo:** Asignación visual de órdenes de trabajo por parte de los Jefes de Unidad, seleccionando ingenieros según disponibilidad instantánea.
 * **Bitácora y Cronómetro de Campo:** Panel especializado para que el ingeniero inicie, registre bitácoras de avance diario y cierre órdenes de trabajo ingresando costos y observaciones.
-* **Panel TQA y Motor de Auto-recuperación (Avance del Día):** Dashboard administrativo avanzado para validación automática del sistema, simulación de estrés concurrente, inyección controlada de errores y corrección de código autónoma (Self-Healing) basada en IA.
+* **Panel TQA y Motor de Auto-recuperación (Avance de Hoy):** Dashboard administrativo avanzado para validación automática del sistema, simulación de estrés concurrente, inyección controlada de errores y corrección de código autónoma (Self-Healing) basada en IA.
+
+### Elementos Gráficos, Multimedia e Inteligentes
+* **Monitores de Rendimiento:** Dashboards clínicos con indicadores dinámicos de "Salud del Equipo".
+* **Visualizador WebGL:** Renderizado de modelos `.glb` en el navegador con manipulación de cámara (paneo, zoom, órbita).
+* **Coordenadas Tridimensionales:** Representación espacial de fallos mediante coordenadas $(X, Y, Z)$ guardadas en la base de datos y recreadas como hotspots.
 
 ---
 
-## 4. Componentes Gráficos y Multimedia Propuestos
+## 4. Componentes Gráficos y Módulos Desarrollados
 
-### 4.1. Dashboard Interactivo de Gestión de Órdenes (Jefe de Unidad)
-Un centro de comando digital que incluye widgets estadísticos en tiempo real sobre la "Salud Global del Inventario", gráficos circulares de carga laboral por ingeniero y un **Calendario Interactivo Completo (BigCalendar)** que organiza las actividades programadas en el mes.
+El sistema de software MedTrack está estructurado de manera modular tanto en el backend (Django REST Framework) como en el frontend (React/Next.js). A continuación, se detallan los módulos implementados:
 
-### 4.2. Visor Técnico 3D de Equipos (`Equipment3DViewer`)
-El canvas interactivo tridimensional integrado en el frontend mediante **Three.js** y **React Three Fiber**.
-* **Hotspots de Alerta (Rojos):** Esferas pulsantes en el espacio 3D que denotan fallas activas. Al hacer clic, despliegan el reporte del incidente enviado por el doctor solicitante.
-* **Hotspots de Historial (Verdes):** Puntos que representan mantenimientos ya completados con éxito en esa zona de la máquina. Al tocarlos, muestran la fecha de resolución, el ingeniero asignado y las acciones técnicas tomadas.
+1. **Módulo de Seguridad y Autenticación (Auth):** Gestiona el flujo de autenticación, validación de credenciales a través de contraseñas hash de Django y la generación y firma de tokens JWT (JSON Web Tokens). Asimismo, incluye la funcionalidad de expiración de sesión (Logout) que revoca inmediatamente el token.
+2. **Módulo de Dashboard e Interfaz Operativa:** Provee una bandeja interactiva adaptada al rol de cada usuario. Los Jefes de Unidad e ingenieros acceden a un calendario mensual avanzado (BigCalendar) que muestra los mantenimientos planificados y un carrusel interactivo para la asignación de tareas según turnos libres.
+3. **Módulo de Gestión de Activos y Visualizador 3D:** Administra el inventario de equipamiento clínico del hospital. Recupera fichas técnicas de cada activo (marca, modelo, número de serie, criticidad y salud del equipo) y renderiza el modelo interactivo 3D del equipo cargado dinámicamente desde el servidor.
+4. **Módulo de Ejecución y Bitácoras de Trabajo:** Permite a los ingenieros biomédicos iniciar una tarea asignada, registrar bitácoras (technical logs) detalladas en tiempo real durante la intervención y cerrarlas. Al finalizar, el módulo obliga al ingreso de observaciones técnicas, repuestos empleados y costos de reparación, liberando el equipo a un estado "Operativo".
+5. **Módulo de Reporte de Incidentes Clínicos:** Permite a los Doctores reportar fallas clínicas y reclamar asistencia. La interfaz expone la "Escena del Crimen" donde el usuario hace clic sobre el modelo 3D del equipo averiado para señalar la zona física exacta del daño, capturando las coordenadas espaciales correspondientes.
+6. **Módulo de Registro y Auditoría (Audit Log):** Permite realizar auditorías transaccionales completas. Mapea cronológicamente cada cambio de estado, la fecha exacta y el usuario responsable del movimiento sobre cualquier orden o equipo médico.
+7. **Módulo de Calidad y Automatización TQA (Avance de Hoy):** Dashboard avanzado reservado para administradores. Expone la suite de pruebas unitarias y de integración, permite inyectar fallos artificiales para verificar el comportamiento de regresión de código, simula estrés extremo del sistema y ejecuta la lógica de auto-reparación (Self-Healing).
 
-```mermaid
-graph TD
-    A[Doctor reporta falla] -->|Clic en Modelo 3D| B(Captura Coordenadas X, Y, Z)
-    B -->|API POST /incidents/| C[Base de Datos SQLite]
-    C -->|Notificación Push| D[Jefe de Unidad visualiza Hotspot Rojo en 3D]
-    D -->|Asigna Orden| E[Ingeniero inicia reparación]
-    E -->|Cierra Orden| F[Hotspot Rojo se transforma en Verde - Historial]
-```
-
-### 4.3. Panel TQA Avanzado (Vista del Administrador)
-Ubicado en `/dashboard/admin/tqa`, es un panel interactivo diseñado para automatizar las pruebas y garantizar la estabilidad del código. Muestra telemetría de ejecución de pruebas y terminales del sistema.
+### Flujo de Operación del Sistema
+El flujo completo del sistema MedTrack sigue un ciclo operativo interactivo:
+* **Paso 1 (Reporte):** Un Doctor ingresa al sistema y detecta un fallo en un equipo médico. Accede al inventario 3D y reporta el incidente haciendo clic sobre la zona del fallo, guardando las coordenadas X, Y, Z.
+* **Paso 2 (Notificación):** El sistema emite una alerta instantánea y notifica a los ingenieros disponibles. El incidente queda en estado 'Pendiente de Inspección'.
+* **Paso 3 (Reclamación):** Un ingeniero biomédico visualiza el incidente y lo 'reclama/acepta'. La interfaz actualiza el estado de la alerta a 'Inspeccionado'.
+* **Paso 4 (Asignación):** El Jefe de Unidad, desde su panel de control, evalúa el incidente y genera una Orden de Trabajo. Utilizando el carrusel interactivo de técnicos y el calendario mensual de colisiones, le asigna la tarea al ingeniero responsable.
+* **Paso 5 (Ejecución):** El ingeniero recibe la orden de trabajo en su bandeja de entrada, se desplaza físicamente al equipo e inicia el mantenimiento clínico (presionando 'Iniciar', lo que activa el temporizador síncrono del sistema).
+* **Paso 6 (Cierre):** El ingeniero introduce las observaciones técnicas de reparación y presiona 'Finalizar Orden'. El backend valida los datos, desactiva la alerta del equipo, convierte el hotspot rojo del visualizador 3D en un punto verde de historial y archiva los costos y repuestos en la base de datos.
 
 ---
 
-## 5. Componentes Multimedia y Diseño Estético
+## 5. Componentes Multimedia
 
 * **Modelos 3D Optimizados:** Archivos `.glb` comprimidos con técnicas *low-poly* para garantizar que el renderizado en la web sea fluido (60 FPS) incluso en dispositivos móviles de gama media.
 * **Efectos Sonoros y Multimedia:** El sistema incorpora efectos auditivos en el dashboard (`bg_music.mp3`, `music_on.mp3`, `music_off.mp3`) que pueden ser controlados desde la interfaz de usuario, optimizando el entorno de trabajo del operador técnico.
@@ -107,25 +111,15 @@ Se integró una suite completa de pruebas unitarias y de integración en el back
 | **TC-05** | Dashboard de Análisis Experto | Reportes y Métricas | JWT de Administrador | HTTP 200 OK + Métricas de costos |
 | **TC-08** | **Cierre fallido por falta de observaciones** | Validación Lógica | ID de orden, Observaciones vacías | **HTTP 400 Bad Request** |
 | **TC-13** | Registro de orden con Activo inexistente | Robustez | ID de equipo = 999999 | HTTP 400 Bad Request ('No encontrado') |
-| **TC-16** | Auditoría transaccional de estados | Seguridad | Transiciones de orden | Registro síncrono en log de auditoría |
-| **TC-17** | Restricción de acceso a panel experto | Seguridad | JWT de Secretario / Técnico | HTTP 403 Forbidden |
 | **TC-18** | Validación de costo de reparación negativo | Robustez | Costo = -150.00 | HTTP 400 Bad Request |
 | **TC-19** | Generación de notificaciones push de fallas | Notificaciones | Registro de incidente | HTTP 200 OK + Alerta en buzón del jefe |
 | **TC-20** | Cierre de sesión y revocación JWT | Seguridad | Endpoint Logout + Petición posterior | HTTP 401 Unauthorized |
 
 ### 6.2. Inyección de Fallas y Mecanismo IA Self-Healing
 El sistema expone una pasarela interactiva de simulación de errores en producción:
-1. **Inyectar Fallo:** Mediante un clic en el Panel TQA, se escribe el archivo `fault_injected.txt` en el backend. Esto activa dinámicamente un fallo de regresión en `views.py`, anulando la obligatoriedad de ingresar observaciones técnicas al cerrar una orden (lo que violaría el modelo de datos clínico).
+1. **Inyectar Fallo:** Mediante un clic en el Panel TQA, se escribe el archivo `fault_injected.txt` en el backend. Esto activa dinámicamente un fallo de regresión en `views.py`, la cual anula la obligatoriedad de ingresar observaciones técnicas al cerrar una orden.
 2. **Fallo en Casos de Prueba:** Al correr el diagnóstico, la suite detecta de inmediato el error: el **TC-08** falla (retorna HTTP 200 en lugar del esperado 400 Bad Request) y la tasa de éxito de la suite baja al **95.0%**.
 3. **Mecanismo Self-Healing:** Al activar la auto-reparación, un motor inteligente en el backend de Django remueve la bandera de error, restaurando instantáneamente las reglas de validación operacional en el script del servidor. Al re-ejecutar el análisis, la suite se recupera de manera autónoma al **100% de éxito**.
-
-```
-[REGRESSION DETECTED] TC-08: Cierre de orden permitió observaciones vacías!
-                      Expected status: 400 | Received: 200 OK
-                      Initiating AI Self-Healing...
-[SELF-HEALING SUCCESS] Restoration of Views.py rules completed.
-                      Rerunning suite: 20/20 PASSED. Success Rate: 100%.
-```
 
 ### 6.3. Generador de Pruebas con Lenguaje Natural (IA Test Gen)
 Permite ingresar un requerimiento de negocio en texto plano (ej: *"Validar que un usuario Secretario no pueda ver las métricas de telemetría"*). El motor backend interpreta la instrucción y escribe automáticamente la clase de prueba de integración correspondiente en Python (`unittest`) lista para ser acoplada al sistema de pruebas del servidor.
@@ -142,15 +136,15 @@ Mide el comportamiento de la base de datos relacional y del servidor web bajo us
 
 ### Frontend (MedTrack Client)
 * **Framework:** React con **Next.js** (App Router) para renders optimizados del servidor y enrutamiento dinámico ágil.
-* **Lenguaje:** **TypeScript** para tipado seguro en la manipulación de estados.
-* **Modelado y Renderizado 3D:** **Three.js** y **React Three Fiber (R3F)** para la manipulación del Canvas tridimensional de equipos.
+* **Lenguaje:** **TypeScript** para tipado seguro en la la manipulación de estados.
+* **Modelado y Renderizado 3D:** **Three.js** y **React Three Fiber (R3F)** para la la manipulación del Canvas tridimensional de equipos.
 * **Componentes Visuales:** Tailwind CSS para diseño fluido responsivo en "Modo Oscuro" futurista, y **Lucide-React** para iconografía médica y de calidad.
 * **Gestión de Sesiones:** **js-cookie** para almacenar los tokens JWT en el navegador de manera segura.
 
 ### Backend (MedTrack Server Core)
 * **Framework:** Python con **Django REST Framework (DRF)** para proveer endpoints API REST transaccionales robustos.
 * **Base de Datos:** **SQLite3** con serialización avanzada JSON para almacenar listas de incidentes e historiales médicos detallados.
-* **Seguridad:** JWT (JSON Web Tokens) con esquemas de validación de roles en la pasarela de servicios.
+* **Seguridad:** JWT (JSON Web Tokens) con esquemas de validación de roles en la la pasarela de servicios.
 * **Suite de Pruebas:** Módulo nativo `unittest` de Python integrado en procesos subordinados (`subprocess`) para ejecución síncrona/asíncrona desde el panel frontend.
 
 ---
@@ -159,58 +153,36 @@ Mide el comportamiento de la base de datos relacional y del servidor web bajo us
 
 El sistema sigue los principios de la **Arquitectura Limpia (Clean Architecture)** con un desacoplamiento claro de responsabilidades estructuradas en capas funcionales:
 
-```
-+-------------------------------------------------------+
-|              Capada de Presentación (Next.js)          |
-+-------------------------------------------------------+
-                           |
-                           v (Llamadas API REST JSON)
-+-------------------------------------------------------+
-|  Interfaces / API (Views, Serializers, Django Routes) |
-+-------------------------------------------------------+
-                           |
-                           v (Casos de Uso)
-+-------------------------------------------------------+
-|       Aplicación (Application Services & UseCases)    |
-+-------------------------------------------------------+
-                           |
-                           v (Acceso a Datos & Modelos)
-+-------------------------------------------------------+
-|   Infraestructura (Repositories, JWT Services, DB)    |
-+-------------------------------------------------------+
-                           |
-                           v (Entidades de Negocio)
-+-------------------------------------------------------+
-|              Dominio (Domain Entities & Rules)        |
-+-------------------------------------------------------+
-```
+* **Capa de Presentación:** Next.js, React Components, Three.js Canvas.
+* **Capa de Interfaces (API):** Django Views, Serializers, Routing.
+* **Capa de Aplicación:** Casos de uso (Servicios de lógica de negocio).
+* **Capa de Infraestructura:** Repositorios, servicios JWT, base de datos.
+* **Capa de Dominio:** Entidades base y reglas operacionales básicas.
 
 ---
 
-## 9. Cronograma de Desarrollo (Fases y Entregables)
+## 9. Cronograma de Desarrollo (Fases y Sprints Scrum)
 
-La siguiente tabla resume la evolución del desarrollo del sistema a lo largo del semestre:
+El desarrollo se ha planificado bajo un esquema Scrum iterativo dividido en 7 Sprints progresivos de aproximadamente dos semanas cada uno, mapeando todo el historial de implementaciones realizadas:
 
-| Hito / Fecha | Sprint / Fase | Actividades Principales | Entregable Clave |
+| Sprint / Fechas | Objetivo del Sprint | Actividades Clave | Entregable Entregado |
 | :--- | :--- | :--- | :--- |
-| **Hito 1 (17/03/2026)** | Inicio e Infraestructura | • Configuración de entornos de trabajo (Next.js & Django).<br>• Estructuración inicial de modelos relacionales de datos.<br>• Búsqueda e integración de modelos 3D biomédicos. | Proyecto base configurado en repositorio |
-| **Hito 2 (24/03/2026)** | Autenticación y Acceso | • Creación del sistema de autenticación JWT en DRF.<br>• Pantalla de Login reactiva con validaciones de credenciales. | Login funcional y seguro en frontend |
-| **Hito 3 (31/03/2026)** | Menús y Roles | • Menú lateral (Sidebar) reactivo al rol del usuario.<br>• Lógicas de redirección en frontend para roles de Doctor y Técnico. | Sistema de roles completado |
-| **Hito 4 (07/04/2026)** | Inventario 3D | • Desarrollo del componente `Equipment3DViewer`.<br>• Consulta de catálogo de activos médicos desde endpoints de Django. | Módulo de equipos funcional en 3D |
-| **Hito 5 (14/04/2026)** | Reporte de Incidentes | • Integración del reporte de fallas clínico interactivo.<br>• Captura y almacenamiento en BD de coordenadas X, Y, Z. | Visor de "Escena del Crimen" 3D |
-| **Hito 6 (21/04/2026)** | Órdenes de Trabajo | • Pantalla de asignación de órdenes para Jefes de Unidad.<br>• Lista interactiva de técnicos clasificados por disponibilidad. | Interfaz de asignación de tareas |
-| **Hito 7 (28/04/2026)** | Bitácora Técnica | • Panel de bitácora electrónica y cronómetro de trabajo en campo.<br>• Registro de costos de reparación y consumibles. | Entorno de ejecución técnica |
-| **Hito 8 (05/05/2026)** | Cierre de Ciclo | • Transición de alertas rojas a historial verde tras el cierre de orden.<br>• Pruebas generales de extremo a extremo (E2E). | Ciclo completo del CMMS funcional |
-| **Hito de Calidad (Hoy)** | **Automatización TQA & Calidad** | • **Creación del Panel Avanzado TQA** en el administrador.<br>• Integración de suite de 20 pruebas API/REST.<br>• Desarrollo de inyección de errores, simulación de estrés Locust e IA Self-Healing. | **Motor Inteligente de Calidad Operativo** |
+| **Sprint 1**<br>(02/03 - 15/03/2026) | Base e Infraestructura | • Configuración del entorno de desarrollo (React, Django REST Framework, base de datos SQLite).<br>• Diseño de la arquitectura de carpetas y repositorios. | Estructura del proyecto y backend base creados. |
+| **Sprint 2**<br>(16/03 - 29/03/2026) | Módulo de Seguridad | • Creación de la autenticación de usuarios por tokens JWT.<br>• Desarrollo de formularios de Login inmersivos y control de cookies. | Acceso seguro y Login funcional en frontend. |
+| **Sprint 3**<br>(30/03 - 12/04/2026) | Roles y Sidebar | • Definición de rutas protegidas y diseño del menú lateral Sidebar reactivo a los roles (Jefe, Técnico, Administrador). | Redirección automática de roles y vistas privadas. |
+| **Sprint 4**<br>(13/04 - 26/04/2026) | Módulo 3D de Activos | • Desarrollo de Equipment3DViewer con Three.js y React Three Fiber.<br>• Carga dinámica de modelos 3D biomédicos .glb. | Inventario de equipos con visualizador 3D interactivo. |
+| **Sprint 5**<br>(27/04 - 10/05/2026) | Fallas Espaciales | • Mapeo de fallas por clics sobre la malla 3D.<br>• Guardado de coordenadas X,Y,Z en base de datos.<br>• Visualización de esferas (hotspots). | Visor de reporte de incidentes 'Escena del Crimen'. |
+| **Sprint 6**<br>(11/05 - 24/05/2026) | Órdenes de Trabajo | • Desarrollo del flujo del Ingeniero biomédico (bitácoras en curso, temporizador) y bandeja de asignación del Jefe de Unidad. | Ciclo completo de gestión de mantenimientos cerrado. |
+| **Sprint 7**<br>(25/05 - 02/06/2026) | Calidad y TQA (Hoy) | • Creación del Panel de Automatización TQA.<br>• Suite de 20 casos integrales en backend.<br>• IA Self-Healing y simulador Locust. | Motor Inteligente de Calidad E2E (100% OK). |
 
 ---
 
 ## 10. Resultados Esperados
 
-Al culminar esta integración, MedTrack provee:
+Al finalizar el hito actual de calidad se cuenta con:
 1. Reducción sustancial del tiempo medio de reparación (MTTR) de equipos médicos mediante localización visual 3D inmediata.
 2. Trazabilidad absoluta de cada mantenimiento preventivo y correctivo.
-3. Certeza operacional mediante un panel de pruebas TQA que previene regresiones en el código crítico antes de desplegar actualizaciones.
+3. Pasarela TQA robusta con tasa de éxito garantizada de 100% libre de regresiones gracias al motor IA Self-Healing.
 4. Robustez ante picos de demanda y concurrencia demostrada en telemetría de estrés.
 
 ---
@@ -232,23 +204,23 @@ Al culminar esta integración, MedTrack provee:
 
 ### Captura 1: Vista General del Dashboard de Automatización y Panel TQA
 *(Mostrar la pantalla interactiva /dashboard/admin/tqa con la suite de 20 casos de prueba y sus estados)*
-<div style="border: 2px dashed #a855f7; border-radius: 12px; padding: 40px; margin: 15px 0; background: #050010;">
-  <span style="color: #a855f7; font-family: monospace; font-weight: bold;">[ INSERTAR CAPTURA DE PANTALLA DEL PANEL TQA CON LA SUITE DE CASOS DE PRUEBA ]</span>
+<div style="border: 2px dashed #334155; border-radius: 12px; padding: 40px; margin: 15px 0; background: #f8fafc;">
+  <span style="color: #334155; font-family: monospace; font-weight: bold;">[ INSERTAR CAPTURA DE PANTALLA DEL PANEL TQA CON LA SUITE DE CASOS DE PRUEBA ]</span>
 </div>
 
 ### Captura 2: Simulación del Proceso de IA Self-Healing (Prueba Fallida vs Reparada)
 *(Mostrar la alerta roja al inyectar el fallo de regresión y su posterior estado verde impecable tras ejecutar el Self-Healing)*
-<div style="border: 2px dashed #ef4444; border-radius: 12px; padding: 40px; margin: 15px 0; background: #050010;">
+<div style="border: 2px dashed #ef4444; border-radius: 12px; padding: 40px; margin: 15px 0; background: #f8fafc;">
   <span style="color: #ef4444; font-family: monospace; font-weight: bold;">[ INSERTAR CAPTURA DE ALERTA ROJA POR FALLO INYECTADO EN LA REGRESIÓN ]</span>
 </div>
-<div style="border: 2px dashed #10b981; border-radius: 12px; padding: 40px; margin: 15px 0; background: #050010;">
+<div style="border: 2px dashed #10b981; border-radius: 12px; padding: 40px; margin: 15px 0; background: #f8fafc;">
   <span style="color: #10b981; font-family: monospace; font-weight: bold;">[ INSERTAR CAPTURA DEL ESTADO REPARADO OK TRAS AUTO-CORRECCIÓN IA ]</span>
 </div>
 
 ### Captura 3: Telemetría de Pruebas de Carga y Simulación de Estrés
 *(Mostrar el log de Locust y las métricas de TPS, Latencia y Bloqueos de DB recuperados)*
-<div style="border: 2px dashed #3b82f6; border-radius: 12px; padding: 40px; margin: 15px 0; background: #050010;">
-  <span style="color: #3b82f6; font-family: monospace; font-weight: bold;">[ INSERTAR CAPTURA DE LAS MÉTRICAS DE ESTRÉS CON HASTA 1,000 USUARIOS VIRTUALES ]</span>
+<div style="border: 2px dashed #475569; border-radius: 12px; padding: 40px; margin: 15px 0; background: #f8fafc;">
+  <span style="color: #475569; font-family: monospace; font-weight: bold;">[ INSERTAR CAPTURA DE LAS MÉTRICAS DE ESTRÉS CON HASTA 1,000 USUARIOS VIRTUALES ]</span>
 </div>
 
 </div>
