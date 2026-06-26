@@ -56,7 +56,7 @@ def generate_engineer_data(index):
         'email': email,
         'codigo_unico': f'ING-{index:03d}',
         'role_name': 'Ingeniero Electrónico',
-        'password': 'demo1234',
+        'password': 'Hospital123*',
         'first_name': first_name,
         'second_name': second_name,
         'last_name': last_name,
@@ -71,21 +71,21 @@ def generate_engineer_data(index):
 
 users_data = [
     {
-        'email': 'jefe@gmail.com', 'codigo_unico': 'JEF-001', 'role_name': 'Jefe de Unidad', 'password': 'demo1234',
-        'first_name': 'Carlos', 'last_name': 'Vargas', 'ci': '5432123 LP', 'matricula': 'SIB-10023',
+        'email': 'jmendoza@gmail.com', 'codigo_unico': 'JEF-SIB-10023', 'role_name': 'Jefe de Unidad', 'password': 'Hospital123*',
+        'first_name': 'Jose', 'last_name': 'Mendoza Sorculento', 'ci': '5432123 LP', 'matricula': 'SIB-10023',
         'cellphone': '76543210', 'especialidades': [{"nombre": "Gestión Hospitalaria", "descripcion": "Administración de recursos médicos y personal."}],
         'descripcion_perfil': 'Jefe de la Unidad de Ingeniería Clínica con amplia experiencia en gestión hospitalaria.',
         'birth_date': '1980-05-15'
     },
     {
-        'email': 'admin@gmail.com', 'codigo_unico': 'ADM-001', 'role_name': 'Administrador', 'password': 'demo1234',
+        'email': 'admin@gmail.com', 'codigo_unico': 'ADM-00005', 'role_name': 'Administrador', 'password': 'Hospital123*',
         'first_name': 'Admin', 'last_name': 'Sistema', 'ci': '1234567 LP', 'matricula': '',
         'cellphone': '70000000', 'especialidades': [],
         'descripcion_perfil': 'Administrador del sistema.',
         'birth_date': '1990-01-01'
     },
     {
-        'email': 'ingeniero@gmail.com', 'codigo_unico': 'ING-001', 'role_name': 'Ingeniero Electrónico', 'password': 'demo1234',
+        'email': 'mchoque@gmail.com', 'codigo_unico': 'ING-SIB-54321', 'role_name': 'Ingeniero Electrónico', 'password': 'Hospital123*',
         'first_name': 'Miguel', 'last_name': 'Choque', 'ci': '7654321 LP', 'matricula': 'SIB-54321',
         'cellphone': '71111111', 'especialidades': [{"nombre": "Soporte Vital", "descripcion": "Especialista en equipos de soporte vital y ventiladores."}],
         'descripcion_perfil': 'Ingeniero Electrónico y Biomédico especializado en UCI.',

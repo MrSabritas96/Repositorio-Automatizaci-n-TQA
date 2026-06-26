@@ -7,7 +7,7 @@ django.setup()
 from infrastructure.models import CustomUser
 
 def run():
-    emails = ['admin@gmail.com', 'jefe@gmail.com', 'ingeniero@gmail.com']
+    emails = ['admin@gmail.com', 'jmendoza@gmail.com', 'mchoque@gmail.com']
     for e in emails:
         user = CustomUser.objects.filter(email=e).first()
         if user:

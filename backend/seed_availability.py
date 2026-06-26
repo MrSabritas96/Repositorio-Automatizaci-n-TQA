@@ -7,7 +7,7 @@ django.setup()
 from infrastructure.models import CustomUser, EngineerAvailability
 
 def run():
-    ing = CustomUser.objects.filter(email='ingeniero@gmail.com').first()
+    ing = CustomUser.objects.filter(email='mchoque@gmail.com').first()
     if ing:
         av, created = EngineerAvailability.objects.get_or_create(ingeniero=ing)
         av.estado = 'Disponible'

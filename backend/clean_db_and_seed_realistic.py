@@ -28,13 +28,18 @@ def run():
     Notification.objects.all().delete()
     WorkOrder.objects.all().delete()
     IncidentReport.objects.all().delete()
-    print("Tablas de Notificaciones, Órdenes de Trabajo e Incidentes limpiadas.")
+    
+    # Borrar usuarios obsoletos que causan duplicados o confusión
+    obsolete_emails = ['jefe@gmail.com', 'jefe@hospital.com', 'ingeniero@gmail.com', 'ingeniero@hospital.com', 'ingeniero2@gmail.com']
+    CustomUser.objects.filter(email__in=obsolete_emails).delete()
+    
+    print("Tablas de Notificaciones, Órdenes de Trabajo, Incidentes y usuarios obsoletos limpiadas.")
 
     # 3. Asegurar usuarios principales
     users_data = [
         {
             'email': 'admin@gmail.com',
-            'codigo_unico': 'ADM-00001',
+            'codigo_unico': 'ADM-00005',
             'role': roles_db['Administrador'],
             'first_name': 'Admin',
             'last_name': 'Sistema',
@@ -44,18 +49,18 @@ def run():
             'cellphone': '70000000',
         },
         {
-            'email': 'jefe@gmail.com',
-            'codigo_unico': 'JEF-001',
+            'email': 'jmendoza@gmail.com',
+            'codigo_unico': 'JEF-SIB-10023',
             'role': roles_db['Jefe de Unidad'],
-            'first_name': 'Carlos',
-            'last_name': 'Vargas',
+            'first_name': 'Jose',
+            'last_name': 'Mendoza Sorculento',
             'is_staff': False,
             'ci': '5432123 LP',
             'cellphone': '76543210',
         },
         {
-            'email': 'ingeniero@gmail.com',
-            'codigo_unico': 'ING-001',
+            'email': 'mchoque@gmail.com',
+            'codigo_unico': 'ING-SIB-54321',
             'role': roles_db['Ingeniero Electrónico'],
             'first_name': 'Miguel',
             'last_name': 'Choque',
@@ -97,6 +102,7 @@ def run():
                 password='Hospital123*'
             )
         user.role = udata['role']
+        user.codigo_unico = udata['codigo_unico']
         user.first_name = udata['first_name']
         user.last_name = udata['last_name']
         user.is_staff = udata.get('is_staff', False)
@@ -136,11 +142,24 @@ def run():
             doc.especialidades = [{"nombre": area, "descripcion": f"Área de {area}"}]
         doc.save()
 
-    # 6. Obtener algunos equipos médicos
+    # 6. Obtener algunos equipos médicos y sembrar telemetría por defecto
     equipos = list(MedicalEquipment.objects.all())
     if len(equipos) < 5:
         print("ADVERTENCIA: Hay menos de 5 equipos médicos en el sistema. Asegúrate de correr seed_equipments.py primero.")
         return
+
+    print("Sembrando telemetría saludable por defecto para todos los equipos...")
+    for eq in equipos:
+        eq.telemetry_actual = {
+            'air_temperature': round(random.uniform(21.0, 24.0), 1),
+            'process_temperature': round(random.uniform(32.0, 38.0), 1),
+            'rotational_speed': round(random.uniform(1000.0, 1800.0), 1),
+            'vibration_amplitude': round(random.uniform(0.1, 0.6), 2),
+            'vacuum_pressure': round(random.uniform(18.0, 24.0), 1),
+            'operating_hours': round(random.uniform(100.0, 3000.0), 1)
+        }
+        eq.salud_equipo = random.randint(94, 100)
+        eq.save()
 
     # Buscar equipos específicos por área
     equipo_imagenologia = next((e for e in equipos if e.area == 'IMAGENOLOGIA'), equipos[0])
@@ -148,9 +167,9 @@ def run():
     equipo_urgencias = next((e for e in equipos if e.area in ['URGENCIAS', 'EMERGENCIAS']), equipos[2 % len(equipos)])
     equipo_laboratorio = next((e for e in equipos if e.area == 'LABORATORIO'), equipos[3 % len(equipos)])
 
-    # 7. Crear Órdenes de Trabajo realistas para el Ingeniero Demo (Miguel Choque - ING-001)
-    ing_demo = users_db['ingeniero@gmail.com']
-    jefe = users_db['jefe@gmail.com']
+    # 7. Crear Órdenes de Trabajo realistas para el Ingeniero Demo (Miguel Choque - ING-SIB-54321)
+    ing_demo = users_db['mchoque@gmail.com']
+    jefe = users_db['jmendoza@gmail.com']
 
     # Orden Finalizada 1
     wo1 = WorkOrder.objects.create(
@@ -208,7 +227,7 @@ def run():
     )
 
     # 8. Crear órdenes de trabajo para otros ingenieros en el sistema
-    ingenieros_adicionales = list(CustomUser.objects.filter(role__name__icontains='Ingeniero').exclude(email='ingeniero@gmail.com'))
+    ingenieros_adicionales = list(CustomUser.objects.filter(role__name__icontains='Ingeniero').exclude(email='mchoque@gmail.com'))
     
     if ingenieros_adicionales:
         # Sembrar 2 órdenes finalizadas y 2 pendientes distribuidas
