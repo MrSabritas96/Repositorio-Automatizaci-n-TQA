@@ -53,13 +53,14 @@ export default function WorkOrderPage() {
       // Fetch Engineers
       const engRes = await fetch('http://localhost:8000/api/engineers/', { headers });
       const engData = await engRes.json();
-      setAllEngineers(engData);
-      setAvailableEngineers(engData); 
+      const engineersList = Array.isArray(engData) ? engData : [];
+      setAllEngineers(engineersList);
+      setAvailableEngineers(engineersList); 
 
       // Fetch Equipment
       const eqRes = await fetch('http://localhost:8000/api/equipment/?limit=200', { headers });
       const eqData = await eqRes.json();
-      const equipmentsList = eqData.results || [];
+      const equipmentsList = eqData && eqData.results ? eqData.results : (Array.isArray(eqData) ? eqData : []);
       setAllEquipments(equipmentsList);
       
       const uniqueAreas = Array.from(new Set(equipmentsList.map((eq: any) => eq.area))).filter(Boolean) as string[];
@@ -71,15 +72,17 @@ export default function WorkOrderPage() {
       let targetEq: any = null;
       let currentIncident: any = null;
 
+      const incidentsList = Array.isArray(incData) ? incData : (incData && incData.results ? incData.results : []);
+
       if (equipmentId) {
-        targetEq = eqData.results.find((e: any) => e.id.toString() === equipmentId);
+        targetEq = equipmentsList.find((e: any) => e.id.toString() === equipmentId);
         // Find the active incident for this equipment
-        currentIncident = incData.find((i: any) => i.equipo_id.toString() === equipmentId && (i.estado === 'Inspeccionado' || i.estado === 'Pendiente de Inspeccion'));
+        currentIncident = incidentsList.find((i: any) => i.equipo_id && i.equipo_id.toString() === equipmentId && (i.estado === 'Inspeccionado' || i.estado === 'Pendiente de Inspeccion'));
       } else if (hotspotId) {
         // If coming from somewhere else that uses hotspotId as incidentId
-        currentIncident = incData.find((i: any) => i.id.toString() === hotspotId);
+        currentIncident = incidentsList.find((i: any) => i.id && i.id.toString() === hotspotId);
         if (currentIncident) {
-          targetEq = eqData.results.find((e: any) => e.id === currentIncident.equipo_id);
+          targetEq = equipmentsList.find((e: any) => e.id === currentIncident.equipo_id);
         }
       }
 

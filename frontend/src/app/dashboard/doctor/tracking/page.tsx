@@ -12,10 +12,16 @@ export default function TrackingPage() {
   useEffect(() => {
     const fetchInc = async () => {
       const token = Cookies.get('token');
-      const res = await fetch('http://localhost:8000/api/incidents/', { headers: { 'Authorization': `Bearer ${token}` } });
-      if (res.ok) setIncidents(await res.json());
+      try {
+        const res = await fetch('http://localhost:8000/api/incidents/', { headers: { 'Authorization': `Bearer ${token}` } });
+        if (res.ok) setIncidents(await res.json());
+      } catch (err) {
+        console.error("Error fetching incidents:", err);
+      }
     };
     fetchInc();
+    const interval = setInterval(fetchInc, 4000);
+    return () => clearInterval(interval);
   }, []);
 
   const activeIncidents = incidents.filter(i => i.estado !== 'Resuelto' && i.estado !== 'Rechazado');

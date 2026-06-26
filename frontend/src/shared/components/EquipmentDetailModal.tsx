@@ -3,10 +3,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, FileText, User as UserIcon, Calendar, Clock, Wrench, AlertCircle, ChevronRight, CheckCircle2, ArrowLeft, Battery, Zap, ShieldAlert } from 'lucide-react';
+import { X, FileText, User as UserIcon, Calendar, Clock, Wrench, AlertCircle, ChevronRight, CheckCircle2, ArrowLeft, Battery, Zap, ShieldAlert, Sliders, Play, Bell } from 'lucide-react';
 import { Carousel3DItem } from './Carousel3D';
 import { Badge } from './Badge';
 import { Equipment3DViewer, Hotspot3D } from './Equipment3DViewer';
+import Cookies from 'js-cookie';
 
 interface Hotspot {
   id: number;
@@ -35,9 +36,104 @@ interface EquipmentDetailModalProps {
 
 export const EquipmentDetailModal: React.FC<EquipmentDetailModalProps> = ({ item, onClose, onViewReport, onViewEngineerProfile }) => {
   const [activeHotspot, setActiveHotspot] = useState<Hotspot | null>(null);
-  const [activeTab, setActiveTab] = useState<'ficha' | 'historial'>('ficha');
+  const [activeTab, setActiveTab] = useState<'ficha' | 'historial' | 'ia_diagnostico'>('ficha');
   const [selectedEngineer, setSelectedEngineer] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
+
+  // AI Telemetry and Prediction States
+  const [airTemp, setAirTemp] = useState(22.0);
+  const [processTemp, setProcessTemp] = useState(35.0);
+  const [rotSpeed, setRotSpeed] = useState(1500);
+  const [vibration, setVibration] = useState(0.5);
+  const [pressure, setPressure] = useState(20.0);
+  const [opHours, setOpHours] = useState(1000);
+  const [predictionResult, setPredictionResult] = useState<any>(null);
+  const [loadingPredict, setLoadingPredict] = useState(false);
+  const [triggeringN8N, setTriggeringN8N] = useState(false);
+  const [n8nStatus, setN8NStatus] = useState<string | null>(null);
+
+  // Sync state with item when loaded
+  useEffect(() => {
+    if (item) {
+      const telemetry = item.telemetry_actual || {};
+      setAirTemp(telemetry.air_temperature ?? 22.0);
+      setProcessTemp(telemetry.process_temperature ?? 35.0);
+      setRotSpeed(telemetry.rotational_speed ?? 1500);
+      setVibration(telemetry.vibration_amplitude ?? 0.5);
+      setPressure(telemetry.vacuum_pressure ?? 20.0);
+      setOpHours(telemetry.operating_hours ?? 1000);
+      setPredictionResult(null);
+      setN8NStatus(null);
+    }
+  }, [item]);
+
+  const handlePredict = async () => {
+    if (!item) return;
+    setLoadingPredict(true);
+    setN8NStatus(null);
+    try {
+      const token = Cookies.get('token');
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'}/ai/predict-failure/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          equipment_id: item.id,
+          air_temperature: airTemp,
+          process_temperature: processTemp,
+          rotational_speed: rotSpeed,
+          vibration_amplitude: vibration,
+          vacuum_pressure: pressure,
+          operating_hours: opHours
+        })
+      });
+      if (!response.ok) throw new Error('Error en la predicción');
+      const data = await response.json();
+      setPredictionResult(data);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoadingPredict(false);
+    }
+  };
+
+  const handleTriggerN8N = async () => {
+    if (!item) return;
+    setTriggeringN8N(true);
+    setN8NStatus(null);
+    try {
+      const token = Cookies.get('token');
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api'}/ai/n8n-trigger/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          equipment_id: item.id,
+          air_temperature: airTemp,
+          process_temperature: processTemp,
+          rotational_speed: rotSpeed,
+          vibration_amplitude: vibration,
+          vacuum_pressure: pressure,
+          operating_hours: opHours
+        })
+      });
+      if (!response.ok) throw new Error('Error al disparar n8n');
+      const data = await response.json();
+      if (data.work_order_created) {
+        setN8NStatus(`¡Éxito! Flujo n8n simulado. Se autogeneró la Orden de Trabajo predictiva #${data.work_order_id} y se emitió la alerta a Telegram.`);
+      } else {
+        setN8NStatus(`Flujo n8n simulado. No se generó orden debido a bajo riesgo (${data.report.failure_probability}%).`);
+      }
+    } catch (err) {
+      setN8NStatus('Error de red al conectar con el servidor gateway n8n.');
+    } finally {
+      setTriggeringN8N(false);
+    }
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -50,12 +146,22 @@ export const EquipmentDetailModal: React.FC<EquipmentDetailModalProps> = ({ item
   }, [item]);
 
   const hotspots3D: Hotspot3D[] = useMemo(() => {
-    const list: Hotspot3D[] = hotspots.map(h => ({
-      id: h.id,
-      position: h.position3D,
-      color: h.status === 'fixed' ? '#10b981' : '#f43f5e',
-      pulse: h.status === 'pending'
-    }));
+    const list: Hotspot3D[] = hotspots.map(h => {
+      let color = '#10b981'; // Verde (reparado)
+      if (h.status === 'pending') {
+        if (h.engineer && h.engineer.includes('Sistema IA')) {
+          color = '#eab308'; // Amarillo (falla predictiva de la IA)
+        } else {
+          color = '#f43f5e'; // Rojo (falla correctiva normal)
+        }
+      }
+      return {
+        id: h.id,
+        position: h.position3D,
+        color,
+        pulse: h.status === 'pending'
+      };
+    });
 
     if (item?.falla_activa) {
       const alreadyHasPending = hotspots.some(h => h.status === 'pending');
@@ -288,6 +394,13 @@ export const EquipmentDetailModal: React.FC<EquipmentDetailModalProps> = ({ item
                     Historial & Cronograma
                     {activeTab === 'historial' && <motion.div layoutId="tab-indicator" className="absolute bottom-0 left-0 w-full h-0.5 bg-[#a855f7] shadow-[0_0_10px_rgba(168,85,247,0.5)]" />}
                   </button>
+                  <button 
+                    onClick={() => setActiveTab('ia_diagnostico')}
+                    className={`pb-3 text-sm font-bold uppercase tracking-wider transition-colors relative ${activeTab === 'ia_diagnostico' ? 'text-[#a855f7]' : 'text-slate-500 hover:text-slate-300'}`}
+                  >
+                    Diagnóstico IA (n8n)
+                    {activeTab === 'ia_diagnostico' && <motion.div layoutId="tab-indicator" className="absolute bottom-0 left-0 w-full h-0.5 bg-[#a855f7] shadow-[0_0_10px_rgba(168,85,247,0.5)]" />}
+                  </button>
                 </div>
               </div>
 
@@ -452,6 +565,174 @@ export const EquipmentDetailModal: React.FC<EquipmentDetailModalProps> = ({ item
                         <p className="text-sm text-slate-500 italic">No hay mantenimientos previos registrados.</p>
                       )}
                     </div>
+                  </motion.div>
+                )}
+
+                {/* Diagnóstico IA Tab */}
+                {activeTab === 'ia_diagnostico' && (
+                  <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+                    <div className="bg-[#110121] border border-slate-800 rounded-xl p-5">
+                      <h4 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2">
+                        <Sliders className="w-4 h-4 text-[#a855f7]" /> Simulador de Telemetría (Sensores)
+                      </h4>
+                      <div className="space-y-4">
+                        {/* Sliders */}
+                        <div>
+                          <div className="flex justify-between text-xs mb-1">
+                            <span className="text-slate-400">Temperatura Ambiente</span>
+                            <span className="text-[#e9d5ff] font-bold">{airTemp.toFixed(1)} °C</span>
+                          </div>
+                          <input 
+                            type="range" min="15.0" max="38.0" step="0.5" value={airTemp} 
+                            onChange={(e) => setAirTemp(parseFloat(e.target.value))}
+                            className="w-full accent-[#a855f7] bg-slate-900 h-1.5 rounded-lg appearance-none cursor-pointer"
+                          />
+                        </div>
+
+                        <div>
+                          <div className="flex justify-between text-xs mb-1">
+                            <span className="text-slate-400">Temperatura Interna del Equipo</span>
+                            <span className="text-[#e9d5ff] font-bold">{processTemp.toFixed(1)} °C</span>
+                          </div>
+                          <input 
+                            type="range" min="20.0" max="95.0" step="0.5" value={processTemp} 
+                            onChange={(e) => setProcessTemp(parseFloat(e.target.value))}
+                            className="w-full accent-[#a855f7] bg-slate-900 h-1.5 rounded-lg appearance-none cursor-pointer"
+                          />
+                        </div>
+
+                        <div>
+                          <div className="flex justify-between text-xs mb-1">
+                            <span className="text-slate-400">Velocidad de Rotación (Componentes)</span>
+                            <span className="text-[#e9d5ff] font-bold">{rotSpeed} RPM</span>
+                          </div>
+                          <input 
+                            type="range" min="400" max="4200" step="50" value={rotSpeed} 
+                            onChange={(e) => setRotSpeed(parseInt(e.target.value))}
+                            className="w-full accent-[#a855f7] bg-slate-900 h-1.5 rounded-lg appearance-none cursor-pointer"
+                          />
+                        </div>
+
+                        <div>
+                          <div className="flex justify-between text-xs mb-1">
+                            <span className="text-slate-400">Amplitud de Vibración</span>
+                            <span className="text-[#e9d5ff] font-bold">{vibration.toFixed(2)} mm</span>
+                          </div>
+                          <input 
+                            type="range" min="0.0" max="6.0" step="0.1" value={vibration} 
+                            onChange={(e) => setVibration(parseFloat(e.target.value))}
+                            className="w-full accent-[#a855f7] bg-slate-900 h-1.5 rounded-lg appearance-none cursor-pointer"
+                          />
+                        </div>
+
+                        <div>
+                          <div className="flex justify-between text-xs mb-1">
+                            <span className="text-slate-400">Presión de Vacío / Helio</span>
+                            <span className="text-[#e9d5ff] font-bold">{pressure.toFixed(1)} PSI</span>
+                          </div>
+                          <input 
+                            type="range" min="5.0" max="55.0" step="0.5" value={pressure} 
+                            onChange={(e) => setPressure(parseFloat(e.target.value))}
+                            className="w-full accent-[#a855f7] bg-slate-900 h-1.5 rounded-lg appearance-none cursor-pointer"
+                          />
+                        </div>
+
+                        <div>
+                          <div className="flex justify-between text-xs mb-1">
+                            <span className="text-slate-400">Horas de Operación Acumuladas</span>
+                            <span className="text-[#e9d5ff] font-bold">{opHours.toFixed(0)} Horas</span>
+                          </div>
+                          <input 
+                            type="range" min="0" max="11000" step="100" value={opHours} 
+                            onChange={(e) => setOpHours(parseInt(e.target.value))}
+                            className="w-full accent-[#a855f7] bg-slate-900 h-1.5 rounded-lg appearance-none cursor-pointer"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex gap-4">
+                      <button
+                        onClick={handlePredict}
+                        disabled={loadingPredict}
+                        className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 disabled:opacity-50 text-white font-bold p-3.5 rounded-xl border border-violet-500/20 shadow-[0_0_15px_rgba(124,58,237,0.3)] transition-all cursor-pointer"
+                      >
+                        <Play className="w-4 h-4 fill-white" />
+                        {loadingPredict ? "Evaluando..." : "Ejecutar Predicción IA"}
+                      </button>
+
+                      <button
+                        onClick={handleTriggerN8N}
+                        disabled={triggeringN8N}
+                        className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 disabled:opacity-50 text-white font-bold p-3.5 rounded-xl border border-emerald-500/20 shadow-[0_0_15px_rgba(16,185,129,0.3)] transition-all cursor-pointer"
+                      >
+                        <Bell className="w-4 h-4" />
+                        {triggeringN8N ? "Orquestando..." : "Ejecutar Flujo n8n"}
+                      </button>
+                    </div>
+
+                    {predictionResult && (
+                      <motion.div 
+                        initial={{ opacity: 0, y: 10 }} 
+                        animate={{ opacity: 1, y: 0 }}
+                        className="bg-[#110121] border border-[#a855f7]/30 rounded-xl p-5 space-y-4 shadow-[0_0_20px_rgba(168,85,247,0.1)]"
+                      >
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <h4 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-1">Diagnóstico del RandomForest</h4>
+                            <p className="text-lg font-bold text-white flex items-center gap-2">
+                              {predictionResult.failure_display_name}
+                            </p>
+                          </div>
+                          <Badge variant={
+                            predictionResult.failure_probability > 80.0 ? 'error' :
+                            predictionResult.failure_probability > 50.0 ? 'warning' : 'success'
+                          }>
+                            Riesgo: {predictionResult.failure_probability}%
+                          </Badge>
+                        </div>
+
+                        {/* Gauge bar */}
+                        <div className="w-full bg-slate-900 h-2.5 rounded-full overflow-hidden">
+                          <div 
+                            className={`h-full rounded-full transition-all duration-500 ${
+                              predictionResult.failure_probability > 80.0 ? 'bg-red-500' :
+                              predictionResult.failure_probability > 50.0 ? 'bg-amber-500' : 'bg-emerald-500'
+                            }`}
+                            style={{ width: `${predictionResult.failure_probability}%` }}
+                          />
+                        </div>
+
+                        {predictionResult.failure_predicted ? (
+                          <div className="bg-rose-950/20 border border-rose-900/50 p-4 rounded-lg">
+                            <h5 className="text-xs font-bold text-rose-300 uppercase mb-1">Acción Técnica Recomendada</h5>
+                            <p className="text-sm text-slate-300">{predictionResult.recommended_action}</p>
+                            <p className="text-[10px] text-slate-500 mt-2">
+                              Componente sospechoso detectado en coordenadas: X: {predictionResult.coordinates[0]}, Y: {predictionResult.coordinates[1]}, Z: {predictionResult.coordinates[2]} (Hotspot Amarillo en 3D).
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="bg-emerald-950/10 border border-emerald-900/40 p-4 rounded-lg">
+                            <h5 className="text-xs font-bold text-emerald-300 uppercase mb-1">Estado de Salud</h5>
+                            <p className="text-sm text-slate-300">El equipo médico se encuentra saludable y operando dentro de parámetros tolerables.</p>
+                          </div>
+                        )}
+                      </motion.div>
+                    )}
+
+                    {n8nStatus && (
+                      <motion.div 
+                        initial={{ opacity: 0 }} 
+                        animate={{ opacity: 1 }}
+                        className={`p-4 rounded-xl border text-sm font-medium ${
+                          n8nStatus.includes('Error') 
+                            ? 'bg-rose-950/20 border-rose-900/50 text-rose-300' 
+                            : 'bg-emerald-950/20 border-emerald-900/50 text-emerald-300'
+                        }`}
+                      >
+                        {n8nStatus}
+                      </motion.div>
+                    )}
                   </motion.div>
                 )}
               </div>

@@ -85,7 +85,7 @@ export default function WorkOrderDetailPage({ params }: { params: any }) {
       
       const payload = {
         engineer_id: userId,
-        observaciones_tecnicas: finishPayload.observaciones_tecnicas,
+        observaciones_tecnicas: finishPayload.acciones_realizadas || finishPayload.problema_real_encontrado || 'Mantenimiento finalizado con éxito.',
         costo_reparacion: finishPayload.costo_reparacion ? parseFloat(finishPayload.costo_reparacion) : null,
         problema_real_encontrado: finishPayload.problema_real_encontrado,
         acciones_realizadas: finishPayload.acciones_realizadas,

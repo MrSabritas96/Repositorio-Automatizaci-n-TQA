@@ -511,8 +511,8 @@ export default function LoginPage() {
             {[
               { label: 'Doctor', email: 'fguzman@gmail.com', codigo_unico: 'DOC-00034' },
               { label: 'Secretario', email: 'secretario@gmail.com', codigo_unico: 'SEC-00044' },
-              { label: 'Jefe', email: 'jefe@gmail.com', codigo_unico: 'JEF-SIB-10023' },
-              { label: 'Ingeniero', email: 'ingeniero@gmail.com', codigo_unico: 'ING-SIB-54321' },
+              { label: 'Jefe', email: 'jmendoza@gmail.com', codigo_unico: 'JEF-SIB-10023' },
+              { label: 'Ingeniero', email: 'mchoque@gmail.com', codigo_unico: 'ING-SIB-54321' },
               { label: 'Admin', email: 'admin@gmail.com', codigo_unico: 'ADM-00005' }
             ].map(demo => (
               <button

@@ -4,9 +4,9 @@ import React from 'react';
 import { ShieldCheck, Lock, Eye, AlertTriangle, Fingerprint, ActivitySquare } from 'lucide-react';
 
 const mockLogs = [
-  { id: 1, user: 'jefe@gmail.com', action: 'LOGIN', detail: 'Inicio de sesión exitoso', ip: '192.168.1.105', time: 'Hace 5 min', type: 'info' },
+  { id: 1, user: 'jmendoza@gmail.com', action: 'LOGIN', detail: 'Inicio de sesión exitoso', ip: '192.168.1.105', time: 'Hace 5 min', type: 'info' },
   { id: 2, user: 'admin@gmail.com', action: 'UPDATE_USER', detail: 'Cambio de rol a Ana Ramos', ip: '10.0.0.5', time: 'Hace 12 min', type: 'warning' },
-  { id: 3, user: 'ingeniero@gmail.com', action: 'DELETE_ORDER', detail: 'Eliminó Orden #145', ip: '192.168.1.112', time: 'Hace 1 hora', type: 'danger' },
+  { id: 3, user: 'mchoque@gmail.com', action: 'DELETE_ORDER', detail: 'Eliminó Orden #145', ip: '192.168.1.112', time: 'Hace 1 hora', type: 'danger' },
   { id: 4, user: 'Desconocido', action: 'FAILED_LOGIN', detail: 'Intento fallido (Contraseña incorrecta)', ip: '45.22.19.102', time: 'Hace 2 horas', type: 'danger' },
 ];
 
