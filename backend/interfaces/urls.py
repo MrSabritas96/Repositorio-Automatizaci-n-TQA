@@ -80,3 +80,10 @@ from .views import TQAAutomationView
 urlpatterns += [
     path('admin/tqa/automation/', TQAAutomationView.as_view(), name='admin-tqa-automation'),
 ]
+
+from .views import AIPredictView, AITrainModelView, n8nTriggerView
+urlpatterns += [
+    path('ai/predict-failure/', AIPredictView.as_view(), name='ai-predict-failure'),
+    path('ai/train-model/', AITrainModelView.as_view(), name='ai-train-model'),
+    path('ai/n8n-trigger/', n8nTriggerView.as_view(), name='ai-n8n-trigger'),
+]

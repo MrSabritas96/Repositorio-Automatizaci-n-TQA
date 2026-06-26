@@ -61,6 +61,7 @@ class EquipmentSerializer(serializers.Serializer):
     falla_coordenada_z = serializers.FloatField(read_only=True, required=False)
     falla_descripcion = serializers.CharField(read_only=True, required=False)
     mantenimientos_previos = serializers.JSONField(read_only=True, required=False)
+    telemetry_actual = serializers.JSONField(read_only=True, required=False)
 
 class RoleSerializer(serializers.Serializer):
     id = serializers.IntegerField(read_only=True)
@@ -125,7 +126,7 @@ class IncidentReportSerializer(serializers.Serializer):
             wo = obj.orden_trabajo_relacionada
             return {
                 'ingeniero': f"{wo.ingeniero_asignado.first_name} {wo.ingeniero_asignado.last_name}" if wo.ingeniero_asignado else 'N/A',
-                'jefe': f"{wo.creada_por.first_name} {wo.creada_por.last_name}" if wo.creada_por else 'N/A',
+                'jefe': f"{wo.creado_por.first_name} {wo.creado_por.last_name}" if wo.creado_por else 'N/A',
                 'tiempo_estimado': wo.tiempo_estimado if hasattr(wo, 'tiempo_estimado') else 'Por definir',
                 'estado': wo.estado
             }

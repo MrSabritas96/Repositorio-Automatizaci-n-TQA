@@ -147,7 +147,8 @@ class DjangoMedicalEquipmentRepository(MedicalEquipmentRepository):
             observaciones=django_eq.observaciones,
             salud_equipo=django_eq.salud_equipo,
             ruta_modelo_3d=django_eq.ruta_modelo_3d,
-            analisis_ia=getattr(django_eq, 'analisis_ia', None)
+            analisis_ia=getattr(django_eq, 'analisis_ia', None),
+            telemetry_actual=django_eq.telemetry_actual
         )
 
     def save(self, equipment: MedicalEquipment) -> MedicalEquipment:
@@ -181,7 +182,8 @@ class DjangoMedicalEquipmentRepository(MedicalEquipmentRepository):
                 'historial': equipment.historial,
                 'observaciones': equipment.observaciones,
                 'salud_equipo': equipment.salud_equipo,
-                'ruta_modelo_3d': equipment.ruta_modelo_3d
+                'ruta_modelo_3d': equipment.ruta_modelo_3d,
+                'telemetry_actual': equipment.telemetry_actual
             }
         )
         return self._to_domain(django_eq)

@@ -62,6 +62,7 @@ class MedicalEquipment:
     salud_equipo: Optional[int] = None
     ruta_modelo_3d: Optional[str] = None
     analisis_ia: Optional[str] = None
+    telemetry_actual: Optional[dict] = None
 
 @dataclass
 class Permission:

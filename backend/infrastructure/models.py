@@ -100,6 +100,7 @@ class MedicalEquipment(models.Model):
     ruta_modelo_3d = models.CharField(max_length=255, null=True, blank=True)
     foto = models.ImageField(upload_to='equipments/', null=True, blank=True)
     mantenimientos_previos = models.JSONField(default=list, blank=True)
+    telemetry_actual = models.JSONField(default=dict, blank=True)
 
     # Campos de falla en tiempo real (reportados por ingenieros)
     falla_activa = models.BooleanField(default=False)
